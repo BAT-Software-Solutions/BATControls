@@ -2,9 +2,14 @@ package com.bat.controls
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageInstaller
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
@@ -14,7 +19,7 @@ import android.widget.Toast
 
 /**
  * Minimal single-screen setup UI for granting WRITE_SETTINGS, customizing short/long timeout
- * presets, and testing the timeout toggle.
+ * presets, testing the timeout toggle, and checking for GitHub Releases updates.
  */
 class MainActivity : Activity() {
 
@@ -26,6 +31,50 @@ class MainActivity : Activity() {
     private lateinit var etLongMinutes: EditText
     private lateinit var btnSavePresets: Button
     private lateinit var btnResetPresets: Button
+    private lateinit var tvAppVersion: TextView
+    private lateinit var tvUpdateStatus: TextView
+    private lateinit var btnCheckUpdates: Button
+
+    private var pendingApkUrl: String? = null
+    private var pendingTagName: String? = null
+
+    private val installReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val status = intent.getIntExtra(
+                PackageInstaller.EXTRA_STATUS,
+                PackageInstaller.STATUS_FAILURE
+            )
+            when (status) {
+                PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                    val confirmIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        intent.getParcelableExtra(Intent.EXTRA_INTENT)
+                    }
+                    if (confirmIntent != null) {
+                        try {
+                            startActivity(confirmIntent)
+                        } catch (_: ActivityNotFoundException) {
+                            tvUpdateStatus.setText(R.string.update_status_install_failed_generic)
+                            resetUpdateButton()
+                        }
+                    }
+                }
+                PackageInstaller.STATUS_SUCCESS -> {
+                    tvUpdateStatus.setText(R.string.update_status_installed)
+                    pendingApkUrl = null
+                    pendingTagName = null
+                    resetUpdateButton()
+                }
+                else -> {
+                    val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "unknown"
+                    tvUpdateStatus.text = getString(R.string.update_status_install_failed, msg)
+                    resetUpdateButton()
+                }
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,16 +88,37 @@ class MainActivity : Activity() {
         etLongMinutes = findViewById(R.id.et_long_minutes)
         btnSavePresets = findViewById(R.id.btn_save_presets)
         btnResetPresets = findViewById(R.id.btn_reset_presets)
+        tvAppVersion = findViewById(R.id.tv_app_version)
+        tvUpdateStatus = findViewById(R.id.tv_update_status)
+        btnCheckUpdates = findViewById(R.id.btn_check_updates)
 
         if (savedInstanceState == null) {
             etShortSeconds.setText(TimeoutManager.getShortSeconds(this).toString())
             etLongMinutes.setText(TimeoutManager.getLongMinutes(this).toString())
         }
 
+        tvAppVersion.text = getString(R.string.app_version_format, getCurrentVersionName())
+
         btnGrantPermission.setOnClickListener { openWriteSettings() }
         btnTestToggle.setOnClickListener { handleTestToggle() }
         btnSavePresets.setOnClickListener { handleSavePresets() }
         btnResetPresets.setOnClickListener { handleResetPresets() }
+        btnCheckUpdates.setOnClickListener { handleUpdateClick() }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val filter = IntentFilter(AppUpdater.ACTION_INSTALL_RESULT)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(installReceiver, filter, RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(installReceiver, filter)
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        unregisterReceiver(installReceiver)
     }
 
     override fun onResume() {
@@ -56,6 +126,9 @@ class MainActivity : Activity() {
         refreshUi()
         syncExternalSurfaces()
     }
+
+    private fun getCurrentVersionName(): String =
+        packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0"
 
     private fun refreshUi() {
         val granted = TimeoutManager.canWrite(this)
@@ -78,6 +151,75 @@ class MainActivity : Activity() {
 
         val readout = TimeoutManager.formatTimeoutReadout(TimeoutManager.getTimeoutMs(this))
         tvCurrentTimeout.text = getString(R.string.current_timeout_format, readout)
+    }
+
+    private fun handleUpdateClick() {
+        val apkUrl = pendingApkUrl
+        if (apkUrl != null) {
+            if (!packageManager.canRequestPackageInstalls()) {
+                openUnknownSourcesSettings()
+                return
+            }
+            btnCheckUpdates.isEnabled = false
+            btnCheckUpdates.setText(R.string.btn_downloading_update)
+            tvUpdateStatus.setText(R.string.update_status_downloading)
+            AppUpdater.downloadAndInstall(this, apkUrl) { error ->
+                runOnUiThread {
+                    tvUpdateStatus.text = error
+                    resetUpdateButton()
+                }
+            }
+            return
+        }
+
+        val currentVersion = getCurrentVersionName()
+        btnCheckUpdates.isEnabled = false
+        btnCheckUpdates.setText(R.string.btn_checking_updates)
+        tvUpdateStatus.setText(R.string.update_status_checking)
+
+        AppUpdater.checkLatestRelease(currentVersion) { result ->
+            runOnUiThread {
+                when (result) {
+                    is UpdateCheckResult.UpToDate -> {
+                        tvUpdateStatus.text = getString(R.string.update_status_up_to_date, currentVersion)
+                        resetUpdateButton()
+                    }
+                    is UpdateCheckResult.UpdateAvailable -> {
+                        pendingApkUrl = result.apkUrl
+                        pendingTagName = result.tagName
+                        tvUpdateStatus.text = getString(R.string.update_status_available, result.tagName)
+                        btnCheckUpdates.isEnabled = true
+                        btnCheckUpdates.text = getString(R.string.btn_install_update, result.tagName)
+                    }
+                    is UpdateCheckResult.Error -> {
+                        tvUpdateStatus.text = result.message
+                        resetUpdateButton()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun resetUpdateButton() {
+        btnCheckUpdates.isEnabled = true
+        val tag = pendingTagName
+        btnCheckUpdates.text = if (tag != null) {
+            getString(R.string.btn_install_update, tag)
+        } else {
+            getString(R.string.btn_check_updates)
+        }
+    }
+
+    private fun openUnknownSourcesSettings() {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:$packageName")
+        )
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.toast_settings_unavailable, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun handleTestToggle() {
