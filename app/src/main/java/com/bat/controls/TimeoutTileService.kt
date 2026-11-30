@@ -1,4 +1,4 @@
-package com.timeouttoggle.app
+package com.bat.controls
 
 import android.app.PendingIntent
 import android.content.Intent

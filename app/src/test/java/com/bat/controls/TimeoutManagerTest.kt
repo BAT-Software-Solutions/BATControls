@@ -1,4 +1,4 @@
-package com.timeouttoggle.app
+package com.bat.controls
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
