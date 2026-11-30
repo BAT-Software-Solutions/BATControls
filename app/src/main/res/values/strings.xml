@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TimeoutToggle</string>
+    <string name="main_subtitle">Switch screen timeout between your short and long presets from your Home Screen or Quick Settings.</string>
+
+    <string name="widget_label">Screen Timeout</string>
+    <string name="widget_icon_desc">Screen timeout icon</string>
+    <string name="tile_label">Timeout</string>
+
+    <string name="state_30s">30s</string>
+    <string name="toast_timeout_format">Screen timeout: %1$s</string>
+    <string name="toast_update_failed">Unable to update screen timeout</string>
+    <string name="toast_settings_unavailable">Unable to open system settings</string>
+    <string name="toast_invalid_preset_input">Enter valid numbers for both timeouts</string>
+    <string name="toast_presets_saved">Saved: %1$ds / %2$dm</string>
+    <string name="toast_presets_reset">Reset to 30s / 30m</string>
+
+    <string name="permission_granted">Modify System Settings: Granted</string>
+    <string name="permission_denied">Modify System Settings: Not Granted</string>
+    <string name="btn_grant_permission">Open System Settings</string>
+
+    <string name="presets_title">Custom Timeout Presets</string>
+    <string name="label_short_seconds">Short timeout (seconds)</string>
+    <string name="label_long_minutes">Long timeout (minutes)</string>
+    <string name="hint_default_30">30</string>
+    <string name="btn_save_presets">Save Presets</string>
+    <string name="btn_reset_presets">Reset</string>
+
+    <string name="current_timeout_format">Current timeout: %1$s</string>
+    <string name="btn_test_toggle">Toggle Timeout (30s / 30m)</string>
+    <string name="btn_test_toggle_format">Toggle Timeout (%1$s / %2$s)</string>
+
+    <string name="battery_note_title">Background Activity</string>
+    <string name="battery_note_body">Allow background activity in Battery settings (e.g., Realme UI / ColorOS App Battery Management) so the Home Screen widget stays responsive.</string>
+</resources>
