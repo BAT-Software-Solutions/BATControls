@@ -4,69 +4,25 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_widget_inactive"
-    android:orientation="vertical">
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="8dp">
 
-    <LinearLayout
-        android:id="@+id/widget_media_top"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="horizontal"
-        android:paddingStart="6dp"
-        android:paddingEnd="6dp">
+    <ImageView
+        android:id="@+id/widget_media_icon"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:contentDescription="@string/media_output_icon_desc"
+        android:src="@drawable/ic_media_output" />
 
-        <ImageView
-            android:id="@+id/widget_media_icon"
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:contentDescription="@string/media_output_icon_desc"
-            android:src="@drawable/ic_media_output" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:maxLines="1"
-            android:text="@string/media_output_short"
-            android:textColor="@color/widget_fg_inactive"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-    </LinearLayout>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/card_stroke" />
-
-    <LinearLayout
-        android:id="@+id/widget_media_bottom"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="horizontal"
-        android:paddingStart="6dp"
-        android:paddingEnd="6dp">
-
-        <ImageView
-            android:id="@+id/widget_bt_icon"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:contentDescription="@string/bluetooth_icon_desc"
-            android:src="@drawable/ic_bluetooth" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:maxLines="1"
-            android:text="@string/bluetooth_short"
-            android:textColor="@color/widget_fg_inactive"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-    </LinearLayout>
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:maxLines="1"
+        android:text="@string/media_output_short"
+        android:textColor="@color/widget_fg_inactive"
+        android:textSize="13sp"
+        android:textStyle="bold" />
 
 </LinearLayout>

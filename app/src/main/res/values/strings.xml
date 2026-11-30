@@ -8,8 +8,6 @@
     <string name="media_widget_label">Media Output</string>
     <string name="media_output_icon_desc">Media output icon</string>
     <string name="media_output_short">Output</string>
-    <string name="bluetooth_icon_desc">Bluetooth settings icon</string>
-    <string name="bluetooth_short">BT</string>
     <string name="tile_label">Timeout</string>
 
     <string name="state_30s">30s</string>
