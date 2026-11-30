@@ -1,4 +1,4 @@
-package com.timeouttoggle.app
+package com.bat.controls
 
 import android.app.Activity
 import android.content.ActivityNotFoundException

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "TimeoutToggle"
+rootProject.name = "BATControls"
 include(":app")

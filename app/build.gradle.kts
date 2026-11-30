@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.timeouttoggle.app"
+    namespace = "com.bat.controls"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.timeouttoggle.app"
+        applicationId = "com.bat.controls"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

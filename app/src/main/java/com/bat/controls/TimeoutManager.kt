@@ -1,4 +1,4 @@
-package com.timeouttoggle.app
+package com.bat.controls
 
 import android.content.ComponentName
 import android.content.Context
@@ -22,7 +22,7 @@ object TimeoutManager {
     const val MIN_LONG_MINUTES = 1
     const val MAX_LONG_MINUTES = 1440
 
-    private const val PREFS_NAME = "timeout_toggle_prefs"
+    private const val PREFS_NAME = "bat_controls_prefs"
     private const val KEY_SHORT_SECONDS = "short_seconds"
     private const val KEY_LONG_MINUTES = "long_minutes"
 

@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TimeoutToggle</string>
-    <string name="main_subtitle">Switch screen timeout between your short and long presets from your Home Screen or Quick Settings.</string>
+    <string name="app_name">BAT Controls</string>
+    <string name="main_subtitle">Quickly control Screen Timeout and Media Output from your Home Screen widgets or Quick Settings.</string>
 
     <string name="widget_label">Screen Timeout</string>
     <string name="widget_icon_desc">Screen timeout icon</string>
+    <string name="media_widget_label">Media Output</string>
+    <string name="media_output_icon_desc">Media output icon</string>
+    <string name="media_output_short">Output</string>
+    <string name="bluetooth_icon_desc">Bluetooth settings icon</string>
+    <string name="bluetooth_short">BT</string>
     <string name="tile_label">Timeout</string>
 
     <string name="state_30s">30s</string>

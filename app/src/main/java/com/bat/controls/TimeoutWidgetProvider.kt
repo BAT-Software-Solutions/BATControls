@@ -1,4 +1,4 @@
-package com.timeouttoggle.app
+package com.bat.controls
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -55,7 +55,7 @@ class TimeoutWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        private const val ACTION_TOGGLE_TIMEOUT = "com.timeouttoggle.app.ACTION_TOGGLE_TIMEOUT"
+        private const val ACTION_TOGGLE_TIMEOUT = "com.bat.controls.ACTION_TOGGLE_TIMEOUT"
 
         fun updateAllWidgets(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
