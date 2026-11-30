@@ -268,6 +268,7 @@ class MainActivity : Activity() {
 
     private fun syncExternalSurfaces() {
         TimeoutWidgetProvider.updateAllWidgets(this)
+        MediaOutputWidgetProvider.updateAllWidgets(this)
         TimeoutManager.requestTileSync(this)
     }
 
