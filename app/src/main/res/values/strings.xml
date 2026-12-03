@@ -68,4 +68,18 @@
     <string name="github_repo_url">https://github.com/BAT-Software-Solutions/BATControls</string>
     <string name="btn_visit_website">Visit batss.in</string>
     <string name="website_url">https://batss.in</string>
+
+    <!-- Redesigned 2-tab UI -->
+    <string name="tab_widgets">Widgets</string>
+    <string name="tab_settings">Settings</string>
+    <string name="status_ready">Ready</string>
+    <string name="status_needs_permission">Needs Permission</string>
+    <string name="widget_timeout_desc">Toggle screen timeout between short and long presets.</string>
+    <string name="widget_lock_desc">Lock your screen in one tap while keeping biometrics working.</string>
+    <string name="widget_media_desc">Open the system media output switcher.</string>
+    <string name="permission_none_required">No special permissions required.</string>
+    <string name="btn_add_to_home">Add to Home Screen</string>
+    <string name="toast_pin_unsupported">Long-press your home screen to add this widget</string>
+    <string name="settings_updates_title">Updates</string>
+    <string name="about_company_name">BAT Software Solutions</string>
 </resources>

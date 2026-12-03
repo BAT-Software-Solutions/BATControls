@@ -1,18 +1,22 @@
 package com.bat.controls
 
 import android.app.Activity
+import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageInstaller
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -39,6 +43,13 @@ class MainActivity : Activity() {
     private lateinit var btnOpenAccessibility: Button
     private lateinit var tvBatteryStatus: TextView
     private lateinit var btnBatteryOptimization: Button
+    private lateinit var badgeTimeoutStatus: TextView
+    private lateinit var badgeLockStatus: TextView
+    private lateinit var tvHeaderSubtitle: TextView
+    private lateinit var tabWidgetsContainer: View
+    private lateinit var tabSettingsContainer: View
+    private lateinit var navWidgets: TextView
+    private lateinit var navSettings: TextView
 
     private var pendingApkUrl: String? = null
     private var pendingTagName: String? = null
@@ -100,6 +111,31 @@ class MainActivity : Activity() {
         btnOpenAccessibility = findViewById(R.id.btn_open_accessibility)
         tvBatteryStatus = findViewById(R.id.tv_battery_status)
         btnBatteryOptimization = findViewById(R.id.btn_battery_optimization)
+        badgeTimeoutStatus = findViewById(R.id.badge_timeout_status)
+        badgeLockStatus = findViewById(R.id.badge_lock_status)
+        tvHeaderSubtitle = findViewById(R.id.tv_header_subtitle)
+        tabWidgetsContainer = findViewById(R.id.tab_widgets_container)
+        tabSettingsContainer = findViewById(R.id.tab_settings_container)
+        navWidgets = findViewById(R.id.nav_widgets)
+        navSettings = findViewById(R.id.nav_settings)
+
+        (findViewById<TextView>(R.id.badge_media_status).background as? GradientDrawable)
+            ?.setColor(getColor(R.color.status_granted_bg))
+
+        setupTabs()
+        setupAccordion(R.id.header_timeout_widget, R.id.body_timeout_widget, R.id.chevron_timeout)
+        setupAccordion(R.id.header_lock_widget, R.id.body_lock_widget, R.id.chevron_lock)
+        setupAccordion(R.id.header_media_widget, R.id.body_media_widget, R.id.chevron_media)
+
+        findViewById<Button>(R.id.btn_pin_timeout_widget).setOnClickListener {
+            pinWidget(TimeoutWidgetProvider::class.java)
+        }
+        findViewById<Button>(R.id.btn_pin_lock_widget).setOnClickListener {
+            pinWidget(LockWidgetProvider::class.java)
+        }
+        findViewById<Button>(R.id.btn_pin_media_widget).setOnClickListener {
+            pinWidget(MediaOutputWidgetProvider::class.java)
+        }
 
         if (savedInstanceState == null) {
             etShortSeconds.setText(TimeoutManager.getShortSeconds(this).toString())
@@ -107,6 +143,15 @@ class MainActivity : Activity() {
         }
 
         tvAppVersion.text = getString(R.string.app_version_format, getCurrentVersionName())
+        findViewById<TextView>(R.id.tv_about_version).text =
+            getString(R.string.app_version_format, getCurrentVersionName())
+        findViewById<View>(R.id.row_contact_email).setOnClickListener {
+            try {
+                startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:info@batss.in")))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(this, R.string.toast_settings_unavailable, Toast.LENGTH_SHORT).show()
+            }
+        }
 
         btnGrantPermission.setOnClickListener { openWriteSettings() }
         btnTestToggle.setOnClickListener { handleTestToggle() }
@@ -154,6 +199,7 @@ class MainActivity : Activity() {
         (tvPermissionStatus.background as? GradientDrawable)?.setColor(
             getColor(if (granted) R.color.status_granted_bg else R.color.status_denied_bg)
         )
+        updateStatusBadge(badgeTimeoutStatus, granted)
 
         btnTestToggle.isEnabled = granted
         btnTestToggle.alpha = if (granted) 1.0f else 0.5f
@@ -175,6 +221,7 @@ class MainActivity : Activity() {
         (tvLockServiceStatus.background as? GradientDrawable)?.setColor(
             getColor(if (lockEnabled) R.color.status_granted_bg else R.color.status_denied_bg)
         )
+        updateStatusBadge(badgeLockStatus, lockEnabled)
 
         val powerManager = getSystemService(PowerManager::class.java)
         val unrestricted = powerManager?.isIgnoringBatteryOptimizations(packageName) == true
@@ -354,6 +401,57 @@ class MainActivity : Activity() {
             } catch (_: ActivityNotFoundException) {
                 Toast.makeText(this, R.string.toast_settings_unavailable, Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+    private fun setupTabs() {
+        fun selectTab(showWidgets: Boolean) {
+            tabWidgetsContainer.visibility = if (showWidgets) View.VISIBLE else View.GONE
+            tabSettingsContainer.visibility = if (showWidgets) View.GONE else View.VISIBLE
+            tvHeaderSubtitle.setText(if (showWidgets) R.string.tab_widgets else R.string.tab_settings)
+
+            val activeColor = getColor(R.color.accent_primary)
+            val inactiveColor = getColor(R.color.text_secondary)
+
+            navWidgets.setTextColor(if (showWidgets) activeColor else inactiveColor)
+            navWidgets.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(if (showWidgets) activeColor else inactiveColor)
+            navWidgets.setTypeface(null, if (showWidgets) Typeface.BOLD else Typeface.NORMAL)
+
+            navSettings.setTextColor(if (showWidgets) inactiveColor else activeColor)
+            navSettings.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(if (showWidgets) inactiveColor else activeColor)
+            navSettings.setTypeface(null, if (showWidgets) Typeface.NORMAL else Typeface.BOLD)
+        }
+
+        navWidgets.setOnClickListener { selectTab(true) }
+        navSettings.setOnClickListener { selectTab(false) }
+    }
+
+    private fun setupAccordion(headerId: Int, bodyId: Int, chevronId: Int) {
+        val header = findViewById<View>(headerId)
+        val body = findViewById<View>(bodyId)
+        val chevron = findViewById<TextView>(chevronId)
+        header.setOnClickListener {
+            val isExpanded = body.visibility == View.VISIBLE
+            body.visibility = if (isExpanded) View.GONE else View.VISIBLE
+            chevron.text = if (isExpanded) "▼" else "▲"
+        }
+    }
+
+    private fun updateStatusBadge(badge: TextView, ready: Boolean) {
+        badge.setText(if (ready) R.string.status_ready else R.string.status_needs_permission)
+        badge.setTextColor(getColor(if (ready) R.color.status_granted_fg else R.color.status_denied_fg))
+        (badge.background as? GradientDrawable)?.setColor(
+            getColor(if (ready) R.color.status_granted_bg else R.color.status_denied_bg)
+        )
+    }
+
+    private fun pinWidget(providerClass: Class<*>) {
+        val appWidgetManager = AppWidgetManager.getInstance(this)
+        if (appWidgetManager.isRequestPinAppWidgetSupported) {
+            val provider = ComponentName(this, providerClass)
+            appWidgetManager.requestPinAppWidget(provider, null, null)
+        } else {
+            Toast.makeText(this, R.string.toast_pin_unsupported, Toast.LENGTH_SHORT).show()
         }
     }
 }
