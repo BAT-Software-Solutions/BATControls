@@ -11,6 +11,7 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
@@ -34,6 +35,10 @@ class MainActivity : Activity() {
     private lateinit var tvAppVersion: TextView
     private lateinit var tvUpdateStatus: TextView
     private lateinit var btnCheckUpdates: Button
+    private lateinit var tvLockServiceStatus: TextView
+    private lateinit var btnOpenAccessibility: Button
+    private lateinit var tvBatteryStatus: TextView
+    private lateinit var btnBatteryOptimization: Button
 
     private var pendingApkUrl: String? = null
     private var pendingTagName: String? = null
@@ -91,6 +96,10 @@ class MainActivity : Activity() {
         tvAppVersion = findViewById(R.id.tv_app_version)
         tvUpdateStatus = findViewById(R.id.tv_update_status)
         btnCheckUpdates = findViewById(R.id.btn_check_updates)
+        tvLockServiceStatus = findViewById(R.id.tv_lock_service_status)
+        btnOpenAccessibility = findViewById(R.id.btn_open_accessibility)
+        tvBatteryStatus = findViewById(R.id.tv_battery_status)
+        btnBatteryOptimization = findViewById(R.id.btn_battery_optimization)
 
         if (savedInstanceState == null) {
             etShortSeconds.setText(TimeoutManager.getShortSeconds(this).toString())
@@ -104,6 +113,10 @@ class MainActivity : Activity() {
         btnSavePresets.setOnClickListener { handleSavePresets() }
         btnResetPresets.setOnClickListener { handleResetPresets() }
         btnCheckUpdates.setOnClickListener { handleUpdateClick() }
+        btnOpenAccessibility.setOnClickListener { openAccessibilitySettings() }
+        btnBatteryOptimization.setOnClickListener { openBatteryOptimizationSettings() }
+        findViewById<Button>(R.id.btn_view_github).setOnClickListener { openUrl(R.string.github_repo_url) }
+        findViewById<Button>(R.id.btn_visit_website).setOnClickListener { openUrl(R.string.website_url) }
     }
 
     override fun onStart() {
@@ -151,6 +164,29 @@ class MainActivity : Activity() {
 
         val readout = TimeoutManager.formatTimeoutReadout(TimeoutManager.getTimeoutMs(this))
         tvCurrentTimeout.text = getString(R.string.current_timeout_format, readout)
+
+        val lockEnabled = LockAccessibilityService.isEnabled()
+        tvLockServiceStatus.setText(
+            if (lockEnabled) R.string.lock_service_enabled else R.string.lock_service_disabled
+        )
+        tvLockServiceStatus.setTextColor(
+            getColor(if (lockEnabled) R.color.status_granted_fg else R.color.status_denied_fg)
+        )
+        (tvLockServiceStatus.background as? GradientDrawable)?.setColor(
+            getColor(if (lockEnabled) R.color.status_granted_bg else R.color.status_denied_bg)
+        )
+
+        val powerManager = getSystemService(PowerManager::class.java)
+        val unrestricted = powerManager?.isIgnoringBatteryOptimizations(packageName) == true
+        tvBatteryStatus.setText(
+            if (unrestricted) R.string.battery_unrestricted else R.string.battery_restricted
+        )
+        tvBatteryStatus.setTextColor(
+            getColor(if (unrestricted) R.color.status_granted_fg else R.color.status_denied_fg)
+        )
+        (tvBatteryStatus.background as? GradientDrawable)?.setColor(
+            getColor(if (unrestricted) R.color.status_granted_bg else R.color.status_denied_bg)
+        )
     }
 
     private fun handleUpdateClick() {
@@ -269,7 +305,40 @@ class MainActivity : Activity() {
     private fun syncExternalSurfaces() {
         TimeoutWidgetProvider.updateAllWidgets(this)
         MediaOutputWidgetProvider.updateAllWidgets(this)
+        LockWidgetProvider.updateAllWidgets(this)
         TimeoutManager.requestTileSync(this)
+    }
+
+    private fun openAccessibilitySettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.toast_settings_unavailable, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun openUrl(urlResId: Int) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(urlResId))))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.toast_settings_unavailable, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun openBatteryOptimizationSettings() {
+        val intent = Intent(
+            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            Uri.parse("package:$packageName")
+        )
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(this, R.string.toast_settings_unavailable, Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun openWriteSettings() {

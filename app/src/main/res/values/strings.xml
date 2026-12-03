@@ -8,6 +8,15 @@
     <string name="media_widget_label">Media Output</string>
     <string name="media_output_icon_desc">Media output icon</string>
     <string name="media_output_short">Output</string>
+    <string name="lock_widget_label">Lock Screen</string>
+    <string name="lock_icon_desc">Lock screen icon</string>
+    <string name="lock_short">Lock</string>
+    <string name="lock_service_label">BAT Controls Lock</string>
+    <string name="lock_accessibility_description">Allows the Lock Screen widget to lock your screen in one tap while keeping fingerprint and face unlock working.</string>
+    <string name="lock_service_enabled">Lock Service: Enabled</string>
+    <string name="lock_service_disabled">Lock Service: Not Enabled</string>
+    <string name="btn_open_accessibility">Open Accessibility Settings</string>
+    <string name="toast_enable_accessibility">Enable BAT Controls in Accessibility Settings</string>
     <string name="tile_label">Timeout</string>
 
     <string name="state_30s">30s</string>
@@ -34,7 +43,10 @@
     <string name="btn_test_toggle_format">Toggle Timeout (%1$s / %2$s)</string>
 
     <string name="battery_note_title">Background Activity</string>
-    <string name="battery_note_body">Allow background activity in Battery settings (e.g., Realme UI / ColorOS App Battery Management) so the Home Screen widget stays responsive.</string>
+    <string name="battery_note_body">Allow unrestricted battery usage so widgets and the Lock Service stay responsive.</string>
+    <string name="battery_unrestricted">Battery: Unrestricted</string>
+    <string name="battery_restricted">Battery: Restricted (Tap below)</string>
+    <string name="btn_battery_optimization">Allow Unrestricted Battery</string>
 
     <string name="app_version_format">App Version: v%1$s</string>
     <string name="update_status_idle">Tap to check for updates</string>
@@ -49,4 +61,11 @@
     <string name="btn_checking_updates">Checking…</string>
     <string name="btn_install_update">Install %1$s</string>
     <string name="btn_downloading_update">Downloading…</string>
+
+    <string name="about_title">About</string>
+    <string name="about_body">BAT software solutions · info@batss.in</string>
+    <string name="btn_view_github">View on GitHub</string>
+    <string name="github_repo_url">https://github.com/BAT-Software-Solutions/BATControls</string>
+    <string name="btn_visit_website">Visit batss.in</string>
+    <string name="website_url">https://batss.in</string>
 </resources>
