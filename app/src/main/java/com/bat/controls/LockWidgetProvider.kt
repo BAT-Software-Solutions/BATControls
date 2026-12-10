@@ -6,6 +6,9 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.widget.RemoteViews
 import android.widget.Toast
 
@@ -24,25 +27,43 @@ class LockWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            ACTION_LOCK_SCREEN -> {
-                if (!LockAccessibilityService.lockScreen()) {
-                    Toast.makeText(
-                        context,
-                        R.string.toast_enable_accessibility,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    val setupIntent = Intent(context, MainActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(setupIntent)
-                }
-            }
+            ACTION_LOCK_SCREEN -> lockWhenServiceReady(context, goAsync())
             Intent.ACTION_MY_PACKAGE_REPLACED -> updateAllWidgets(context)
             else -> super.onReceive(context, intent)
         }
     }
 
+    // A tap on a closed app restarts it a moment before Android reconnects the lock service,
+    // so wait for the service while it is switched on instead of reporting it as disabled.
+    private fun lockWhenServiceReady(context: Context, result: PendingResult) {
+        val handler = Handler(Looper.getMainLooper())
+        val giveUpAt = SystemClock.uptimeMillis() + SERVICE_WAIT_MS
+        val attempt = object : Runnable {
+            override fun run() {
+                when {
+                    LockAccessibilityService.lockScreen() -> result.finish()
+                    LockAccessibilityService.isConnecting(context) &&
+                        SystemClock.uptimeMillis() < giveUpAt -> handler.postDelayed(this, 100)
+                    else -> {
+                        Toast.makeText(
+                            context,
+                            R.string.toast_enable_accessibility,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        val setupIntent = Intent(context, MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(setupIntent)
+                        result.finish()
+                    }
+                }
+            }
+        }
+        attempt.run()
+    }
+
     companion object {
         private const val ACTION_LOCK_SCREEN = "com.bat.controls.ACTION_LOCK_SCREEN"
+        private const val SERVICE_WAIT_MS = 3_000L
 
         fun updateAllWidgets(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
