@@ -6,11 +6,12 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.media.MediaRouter2
+import android.os.Build
 import android.widget.RemoteViews
 
 /**
- * 1x1 Home Screen Widget that opens SystemUI's native Media Output bottom-sheet directly via
- * PendingIntent.getBroadcast (bypassing app-process wakeup on OEM background managers).
+ * 1x1 Home Screen Widget that opens the system media output switcher through [WidgetActionActivity].
  */
 class MediaOutputWidgetProvider : AppWidgetProvider() {
 
@@ -31,9 +32,20 @@ class MediaOutputWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        const val ACTION_SHOW_OUTPUT_SWITCHER = "com.bat.controls.ACTION_SHOW_OUTPUT_SWITCHER"
         private const val ACTION_SYSTEMUI_MEDIA_OUTPUT =
             "com.android.systemui.action.LAUNCH_SYSTEM_MEDIA_OUTPUT_DIALOG"
         private const val PACKAGE_SYSTEMUI = "com.android.systemui"
+
+        /** Runs from [WidgetActionActivity]: the official switcher call only works for a foreground app. */
+        fun showOutputSwitcher(context: Context) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                MediaRouter2.getInstance(context).showSystemOutputSwitcher()
+            } else {
+                // Android 13 and older have no official call, so use SystemUI's private action.
+                context.sendBroadcast(Intent(ACTION_SYSTEMUI_MEDIA_OUTPUT).setPackage(PACKAGE_SYSTEMUI))
+            }
+        }
 
         fun updateAllWidgets(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -51,10 +63,12 @@ class MediaOutputWidgetProvider : AppWidgetProvider() {
         ) {
             if (appWidgetIds.isEmpty()) return
 
-            val mediaPendingIntent = PendingIntent.getBroadcast(
+            val mediaPendingIntent = PendingIntent.getActivity(
                 context,
                 1,
-                Intent(ACTION_SYSTEMUI_MEDIA_OUTPUT).setPackage(PACKAGE_SYSTEMUI),
+                Intent(context, WidgetActionActivity::class.java).apply {
+                    action = ACTION_SHOW_OUTPUT_SWITCHER
+                },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 

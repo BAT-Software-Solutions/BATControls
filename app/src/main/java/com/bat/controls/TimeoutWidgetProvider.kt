@@ -23,39 +23,40 @@ class TimeoutWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        when (intent.action) {
-            ACTION_TOGGLE_TIMEOUT -> handleWidgetClick(context)
-            Intent.ACTION_MY_PACKAGE_REPLACED -> updateAllWidgets(context)
-            else -> super.onReceive(context, intent)
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            updateAllWidgets(context)
+        } else {
+            super.onReceive(context, intent)
         }
-    }
-
-    private fun handleWidgetClick(context: Context) {
-        if (!TimeoutManager.canWrite(context)) {
-            val setupIntent = Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(setupIntent)
-            return
-        }
-
-        val newTimeout = TimeoutManager.toggleTimeout(context)
-        if (newTimeout == null) {
-            Toast.makeText(context, R.string.toast_update_failed, Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        updateAllWidgets(context)
-        TimeoutManager.requestTileSync(context)
-
-        val message = context.getString(
-            R.string.toast_timeout_format,
-            TimeoutManager.formatReadableLabel(newTimeout)
-        )
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 
     companion object {
-        private const val ACTION_TOGGLE_TIMEOUT = "com.bat.controls.ACTION_TOGGLE_TIMEOUT"
+        const val ACTION_TOGGLE_TIMEOUT = "com.bat.controls.ACTION_TOGGLE_TIMEOUT"
+
+        /** Runs from [WidgetActionActivity], so the app is already in the foreground. */
+        fun handleWidgetClick(context: Context) {
+            if (!TimeoutManager.canWrite(context)) {
+                val setupIntent = Intent(context, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(setupIntent)
+                return
+            }
+
+            val newTimeout = TimeoutManager.toggleTimeout(context)
+            if (newTimeout == null) {
+                Toast.makeText(context, R.string.toast_update_failed, Toast.LENGTH_SHORT).show()
+                return
+            }
+
+            updateAllWidgets(context)
+            TimeoutManager.requestTileSync(context)
+
+            val message = context.getString(
+                R.string.toast_timeout_format,
+                TimeoutManager.formatReadableLabel(newTimeout)
+            )
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
 
         fun updateAllWidgets(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -80,10 +81,10 @@ class TimeoutWidgetProvider : AppWidgetProvider() {
             )
             val labelText = TimeoutManager.getActiveStateLabel(context)
 
-            val clickIntent = Intent(context, TimeoutWidgetProvider::class.java).apply {
+            val clickIntent = Intent(context, WidgetActionActivity::class.java).apply {
                 action = ACTION_TOGGLE_TIMEOUT
             }
-            val pendingIntent = PendingIntent.getBroadcast(
+            val pendingIntent = PendingIntent.getActivity(
                 context,
                 0,
                 clickIntent,

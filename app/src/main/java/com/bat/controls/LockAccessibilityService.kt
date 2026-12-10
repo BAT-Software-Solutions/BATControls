@@ -1,8 +1,11 @@
 package com.bat.controls
 
 import android.accessibilityservice.AccessibilityService
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 
 /**
@@ -39,6 +42,17 @@ class LockAccessibilityService : AccessibilityService() {
         private var instance: LockAccessibilityService? = null
 
         fun isEnabled(): Boolean = instance != null
+
+        /** Switched on in Accessibility settings but not connected yet, as happens just after the app restarts. */
+        fun isConnecting(context: Context): Boolean {
+            if (instance != null) return false
+            val self = ComponentName(context, LockAccessibilityService::class.java)
+            val enabled = Settings.Secure.getString(
+                context.contentResolver,
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+            ) ?: return false
+            return enabled.split(':').any { ComponentName.unflattenFromString(it) == self }
+        }
 
         fun lockScreen(): Boolean {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
